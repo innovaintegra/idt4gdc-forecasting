@@ -1,0 +1,9 @@
+.idea
+.venv
+/models/*
+/data/*
+/results/*
+/notebooks/data/*
+/notebooks/models/*
+/notebooks/results/*
+/notebooks/.cache.sqlite
