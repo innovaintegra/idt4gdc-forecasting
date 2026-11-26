@@ -20,6 +20,7 @@ Forecasting/
 |   |-- eval/                               # Regional 2025 PV profiles (git-ignored)
 |   |-- data_extractor.ipynb                # Downloads the PV data and merges it with weather
 |   |-- exploration.ipynb                   # Demonstration of a day-ahead forecast
+|   |-- model_comparison_demo.ipynb         # Compares the four trained global models on one installation
 |   |-- train_tft.ipynb                     # Trains the global TFT (models/forecast_global.pt)
 |   |-- train_rnn.ipynb, train_tcn.ipynb, train_nbeats.ipynb  # Train the global LSTM, TCN and N-BEATS
 |   |-- cross-validation_model_comparison.ipynb  # Compares TFT, LSTM, TCN and N-BEATS
