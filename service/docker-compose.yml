@@ -1,0 +1,21 @@
+services:
+  gef-api:
+    build: .
+    container_name: gef-api
+    ports:
+      - "8000:8000"
+    environment:
+      # These map to Settings(BaseSettings) with env_prefix = "GEF_"
+      - GEF_MODEL_PATH=/app/models/forecast_global.pt
+      - GEF_METADATA_PATH=/app/metadata.csv
+      - GEF_DATA_DIR=/app/data
+      - GEF_SCALER_DIR=/app/scalers/covariates
+      - GEF_INPUT_LEN=48
+      - GEF_FORECAST_LEN=48
+    volumes:
+      # Model, data, scalers and metadata come from the notebooks' outputs
+      - ../notebooks/models:/app/models:ro
+      - ../notebooks/data:/app/data:ro
+      - ../notebooks/scalers:/app/scalers:ro
+      - ../notebooks/metadata.csv:/app/metadata.csv:ro
+    restart: unless-stopped

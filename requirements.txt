@@ -1,14 +1,9 @@
-# torch==2.7.0+cu128
-# torchvision
-xarray
-shap
 darts~=0.35.0
-requests~=2.32.3
+torch~=2.7.0
 pandas~=2.2.3
-scikit-learn~=1.6.1
 matplotlib~=3.10.1
 pyarrow~=19.0.1
-torch~=2.7.0+cu128
 openmeteo_requests~=1.5.0
 requests-cache~=1.2.1
+retry-requests~=2.0.0
 huggingface-hub~=0.30.2

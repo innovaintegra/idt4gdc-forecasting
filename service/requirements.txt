@@ -1,0 +1,10 @@
+numpy~=2.3.5
+pandas~=2.3.3
+joblib~=1.5.2
+python-dateutil~=2.9.0.post0
+fastapi~=0.121.2
+pydantic~=2.12.4
+darts~=0.38.0
+uvicorn~=0.38.0
+pydantic-settings~=2.12.0
+pyarrow~=22.0.0

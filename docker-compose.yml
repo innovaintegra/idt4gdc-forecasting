@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   jupyter:
     build: .
@@ -13,5 +11,6 @@ services:
             - capabilities: [gpu]
     environment:
       - JUPYTER_ENABLE_LAB=yes
+      - HF_TOKEN=${HF_TOKEN:-}
     volumes:
       - ./notebooks:/home/jovyan/work
