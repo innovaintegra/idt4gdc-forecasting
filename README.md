@@ -21,6 +21,7 @@ Forecasting/
 |   |-- data_extractor.ipynb                # Downloads the PV data and merges it with weather
 |   |-- exploration.ipynb                   # Demonstration of a day-ahead forecast
 |   |-- model_comparison_demo.ipynb         # Compares the four trained global models on one installation
+|   |-- score_models_by_month.py            # Scores the four models for every month of a year (README tables)
 |   |-- train_tft.ipynb                     # Trains the global TFT (models/forecast_global.pt)
 |   |-- train_rnn.ipynb, train_tcn.ipynb, train_nbeats.ipynb  # Train the global LSTM, TCN and N-BEATS
 |   |-- cross-validation_model_comparison.ipynb  # Compares TFT, LSTM, TCN and N-BEATS
@@ -133,6 +134,126 @@ variable; never paste it into a notebook or commit it.
   `$env:HF_TOKEN = "..."` (PowerShell).
 - **Docker (`docker-compose.yml`):** copy `.env.example` to `.env` and fill in `HF_TOKEN`; compose passes
   it into the Jupyter container. `.env` is git-ignored.
+
+## Results: the four models over a year
+
+The four trained global models were scored on installations that were not in the training set, for every
+day of 2024. The tables first give one installation in detail, by month and season, and then compare four
+installations over the year.
+
+### One installation by month and season
+
+Installation 10016 (2.55 kWp), every day of 2024: one day-ahead, half-hourly forecast per day, compared with the
+generation measured. The method is that of `notebooks/model_comparison_demo.ipynb`, which shows one
+month; the tables are produced by `notebooks/score_models_by_month.py` (about three minutes on a CPU).
+The lowest error in each row is in bold.
+
+**Error in a day's energy** (median over the days, as a percentage of the energy measured that day).
+Days on which the installation measured under 0.64 kWh (0.25 kWh per kWp) are left out, because a
+percentage of almost nothing is not meaningful; the Days column gives the days counted.
+
+| Period | Days | TFT | LSTM | TCN | N-BEATS |
+|---|---|---|---|---|---|
+| January | 26 of 31 | **26.6** | 30.1 | 53.2 | 39.1 |
+| February | 28 of 29 | **14.7** | 29.6 | 34.0 | 47.6 |
+| March | 31 of 31 | **12.2** | 15.7 | 22.8 | 37.2 |
+| April | 20 of 30 | 11.4 | 17.3 | **8.9** | 18.1 |
+| May | 30 of 31 | **12.0** | 55.6 | 14.5 | 44.5 |
+| June | 30 of 30 | **7.1** | 18.1 | 10.9 | 14.4 |
+| July | 30 of 31 | **10.7** | 23.6 | 16.7 | 22.1 |
+| August | 30 of 31 | 14.4 | 17.5 | **13.5** | 24.4 |
+| September | 30 of 30 | **13.2** | 60.1 | 28.3 | 38.0 |
+| October | 29 of 31 | **23.8** | 29.7 | 36.6 | 45.8 |
+| November | 24 of 30 | **28.6** | 37.5 | 51.0 | 60.9 |
+| December | 18 of 31 | 30.8 | **19.4** | 56.8 | 61.2 |
+| **Winter (Dec, Jan, Feb)** | 72 of 91 | **25.2** | 29.0 | 49.4 | 49.4 |
+| **Spring (Mar-May)** | 81 of 92 | **11.9** | 32.3 | 17.5 | 33.6 |
+| **Summer (Jun-Aug)** | 90 of 92 | **9.4** | 19.9 | 15.1 | 21.3 |
+| **Autumn (Sep-Nov)** | 83 of 91 | **20.5** | 43.4 | 39.3 | 46.4 |
+| **Year 2024** | 326 of 366 | **14.9** | 28.1 | 25.7 | 36.8 |
+
+**Half-hourly error** (mean absolute error per half-hour, as a percentage of the most the installation
+can generate in a half-hour). Every day is counted, including the night half-hours.
+
+| Period | Days | TFT | LSTM | TCN | N-BEATS |
+|---|---|---|---|---|---|
+| January | 31 | **2.0** | 2.8 | 3.7 | 4.4 |
+| February | 29 | **2.4** | 3.3 | 3.9 | 5.6 |
+| March | 31 | **3.2** | 4.7 | 4.6 | 6.6 |
+| April | 30 | **2.9** | 3.7 | 4.5 | 5.9 |
+| May | 31 | **4.3** | 8.2 | 5.6 | 9.0 |
+| June | 30 | **5.1** | 6.5 | 5.4 | 6.8 |
+| July | 31 | **4.4** | 5.8 | 5.4 | 6.3 |
+| August | 31 | **4.3** | 5.1 | 5.2 | 7.8 |
+| September | 30 | **4.0** | 6.5 | 4.8 | 6.9 |
+| October | 31 | **3.1** | 5.3 | 4.7 | 6.4 |
+| November | 30 | **1.9** | 3.1 | 3.6 | 4.3 |
+| December | 31 | **1.4** | 2.1 | 3.2 | 3.9 |
+| **Winter (Dec, Jan, Feb)** | 91 | **1.9** | 2.7 | 3.6 | 4.6 |
+| **Spring (Mar-May)** | 92 | **3.5** | 5.6 | 4.9 | 7.2 |
+| **Summer (Jun-Aug)** | 92 | **4.6** | 5.8 | 5.4 | 7.0 |
+| **Autumn (Sep-Nov)** | 91 | **3.0** | 5.0 | 4.4 | 5.8 |
+| **Year 2024** | 366 | **3.2** | 4.8 | 4.6 | 6.2 |
+
+Over the whole year the installation measured 2,248 kWh. The models' forecasts add up to 2,138 kWh for
+the TFT (5% under), 2,370 kWh for the TCN (5% over), 2,672 kWh for N-BEATS (19% over) and 2,801 kWh for
+the LSTM (25% over).
+
+Notes on reading the tables:
+
+- On this installation the TFT has the lowest half-hourly error in every month, and the lowest daily
+  energy error in nine of the twelve months, in every season and over the year. This does not hold on
+  every installation: see the next section.
+- Errors in a day's energy are largest in winter and autumn, when the days' totals are small. The
+  half-hourly error is smallest then, because generation is low and the night is long.
+- The installation recorded no generation from 21 to 30 April 2024, as did others near it, which
+  suggests a gap in the data, not a fault at the site. Those days are left out of the daily measure but
+  are counted in the half-hourly one.
+- The weather given to the models is the weather observed on the day, so the figures show the models'
+  own accuracy without the error of a weather forecast.
+- The TFT's forecast is the middle of 200 sampled forecasts, so its figures vary slightly from run to
+  run (June's daily energy error is 7.1% here and 7.7% in the notebook).
+
+### Four installations over the year
+
+The same scoring for 2024 on four installations, none of them in the training set
+(`python score_models_by_month.py --ss_id <id>`). The lowest error in each row is in bold.
+
+**Error in a day's energy** (median, % of the energy measured):
+
+| Installation | Capacity | Days | TFT | LSTM | TCN | N-BEATS |
+|---|---|---|---|---|---|---|
+| 10016 | 2.55 kWp | 326 of 366 | **14.9** | 28.1 | 25.7 | 36.8 |
+| 10018 | 1.175 kWp | 331 of 366 | **21.3** | 27.3 | 31.9 | 33.5 |
+| 10019 (a different region) | 1.61 kWp | 311 of 366 | 35.2 | **19.9** | 31.6 | 33.4 |
+| 10036 | 3.57 kWp | 321 of 366 | 40.3 | 29.5 | **24.9** | 34.1 |
+
+**Half-hourly error** (mean absolute error, % of capacity):
+
+| Installation | Capacity | TFT | LSTM | TCN | N-BEATS |
+|---|---|---|---|---|---|
+| 10016 | 2.55 kWp | **3.2** | 4.8 | 4.6 | 6.2 |
+| 10018 | 1.175 kWp | **3.7** | 4.3 | 4.9 | 5.6 |
+| 10019 (a different region) | 1.61 kWp | 4.0 | **3.4** | 4.4 | 5.0 |
+| 10036 | 3.57 kWp | 5.7 | 4.6 | **4.3** | 5.8 |
+
+**Energy over the year**, forecast against measured:
+
+| Installation | Measured | TFT | LSTM | TCN | N-BEATS |
+|---|---|---|---|---|---|
+| 10016 | 2,248 kWh | 5% under | 25% over | 5% over | 19% over |
+| 10018 | 1,020 kWh | 7% over | 14% under | 9% under | 10% over |
+| 10019 (a different region) | 1,086 kWh | 29% over | 1% over | 9% over | 25% over |
+| 10036 | 2,811 kWh | 45% over | 28% over | 9% over | 22% over |
+
+The TFT has the lowest error on both measures on two of the four installations (10016 and 10018). On
+10019 the LSTM is lowest on both, and on 10036, the largest, the TCN is. On those two the TFT forecasts
+too much generation: 29% and 45% more than was measured over the year. On 10036 the TFT is the most
+accurate model in winter and the least accurate in summer (a median daily energy error of 55%, against
+15% for the TCN). The cause has not been established. The TFT is the only model given an installation's
+location and capacity, and a site's orientation, shading and condition reach the models only through the
+previous 24 or 48 hours of generation, so a capacity that overstates what a site produces is one
+possible explanation.
 
 ## Trained model
 
