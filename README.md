@@ -255,14 +255,20 @@ location and capacity, and a site's orientation, shading and condition reach the
 previous 24 or 48 hours of generation, so a capacity that overstates what a site produces is one
 possible explanation.
 
-## Trained model
+## Trained models
 
-The trained global TFT is published as a release asset, `forecast_global_tft.zip` (2.2 MB), on the
-repository's Releases page; it is not stored in git. It holds `models/forecast_global.pt` and its
-checkpoint (`forecast_global.pt.ckpt`), the matching covariate scalers, a model card and checksums.
-Unzip it into `notebooks/` to use it with `exploration.ipynb` and the service without retraining. It was
-saved with Darts 0.35 and also loads with Darts 0.38. The model files and scalers are Python pickles,
-so load them only from a trusted source.
+The four trained global models are published as a release asset, `forecast_global_models.zip`
+(330 MB), on the repository's Releases page; they are not stored in git. It holds the TFT
+(`models/forecast_global.pt`), LSTM (`forecast_global_lstm.pt`), TCN (`forecast_global_tcn.pt`) and
+N-BEATS (`forecast_global_nbeats.pt`) models, each with its checkpoint (`.pt.ckpt`), the matching
+covariate scalers, a model card and checksums. Most of the size is the N-BEATS model's weights.
+Unzip it into `notebooks/` to use the models with `exploration.ipynb`, `model_comparison_demo.ipynb`,
+`score_models_by_month.py` and the service without retraining. They were saved with Darts 0.35; the
+TFT also loads with Darts 0.38. The model files and scalers are Python pickles, so load them only from
+a trusted source.
+
+An earlier release has the TFT alone, as `forecast_global_tft.zip` (2.2 MB): the same model and
+scalers, enough for `exploration.ipynb` and the service.
 
 ## Forecast service
 
