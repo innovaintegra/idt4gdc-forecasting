@@ -6,7 +6,6 @@ covariates and each installation's location and capacity. It includes the data p
 comparison of the TFT with LSTM, TCN and N-BEATS models by sliding-window cross-validation, a demonstration
 notebook and a REST forecast service.
 
----
 ## Project Structure
 
 ```
@@ -17,7 +16,6 @@ Forecasting/
 |   |-- models/                             # Trained models (git-ignored): global and per-fold
 |   |-- results/                            # Model comparison metrics and plots (git-ignored)
 |   |-- scalers/covariates/                 # Weather covariate scalers fitted in training
-|   |-- eval/                               # Regional 2025 PV profiles (git-ignored)
 |   |-- data_extractor.ipynb                # Downloads the PV data and merges it with weather
 |   |-- exploration.ipynb                   # Demonstration of a day-ahead forecast
 |   |-- model_comparison_demo.ipynb         # Compares the four trained global models on one installation
@@ -26,7 +24,6 @@ Forecasting/
 |   |-- train_rnn.ipynb, train_tcn.ipynb, train_nbeats.ipynb  # Train the global LSTM, TCN and N-BEATS
 |   |-- cross-validation_model_comparison.ipynb  # Compares TFT, LSTM, TCN and N-BEATS
 |   |-- pv_training.py                      # Data preparation shared by training and comparison
-|   |-- regional_pv_profiles.py             # 2025 PV profiles for 14 UK regions (work in progress, not in git)
 |   `-- metadata.csv                        # Panel metadata (location, orientation, kWp, ...)
 |-- service/                                # FastAPI forecast service (own Dockerfile and requirements)
 |-- requirements.txt                        # Python packages for the notebooks
@@ -36,71 +33,10 @@ Forecasting/
 `-- README.md
 ```
 
----
-
-## Data
-
-### Available and used (as of 26 Nov 2026)
-
-The PV generation data is the Open Climate Fix UK PV dataset (`openclimatefix/uk_pv` on HuggingFace,
-30-minute readings from Nov 2010 to 2 Apr 2025). `metadata.csv` lists all **30,757** panels in it.
-
-| | Panels | Panel-years | Size on disk | Kept locally |
-|---|---|---|---|---|
-| Whole dataset (raw generation only) | 30,757 | ~247,000 | ~82 GB | no |
-| Merged with weather covariates (`data/{ss_id}/all.parquet`) | 1,422 | ~14,200 (median 10.7 years each) | 7.2 GB | yes |
-| Raw only, regional panels for `regional_pv_profiles.py` | 14 | | ~0.2 GB | yes |
-| Raw only, never merged | 29,321 | ~232,000 | ~75 GB | deleted 26 Nov 2026 |
-
-The models were trained on a small part of what was merged (the panel lists are in
-`notebooks/pv_training.py`): the global models on panels 10000-10009, and the model comparison on
-10000-10010 without 10003, of which 10004 and 10005 are too short for its 8-year training windows. The
-other merged panels, and the rest of the dataset once downloaded and merged (below), are
-available should more training data be needed.
-
-The deleted raw panels and the Open-Meteo request cache (`notebooks/.cache.sqlite`, 3.3 GB) can be
-rebuilt with `notebooks/data_extractor.ipynb`. Its settings cell limits the run to chosen years
-(`YEARS`) and panels (`PANEL_IDS`, or the `MAX_PANELS` longest records with at least `MIN_YEARS` of data;
-by default the 20 longest with 5+ years). Then, in order:
-1. Download the panel metadata and the monthly PV files from HuggingFace (needs `HF_TOKEN`, see below),
-   split per panel into `data/{ss_id}/`.
-2. Fetch each panel's weather from the Open-Meteo archive API and merge it with the generation into
-   `data/{ss_id}/all.parquet`. The API is free but rate-limited (one request per panel, with a pause),
-   so thousands of panels take days; the cache avoids repeating requests after an interruption.
-3. Delete the monthly files once `all.parquet` exists, and fetch `daylight_hours.csv` (sunrise and
-   sunset), which the evaluation uses to score daylight hours only.
-4. Optionally, fetch the 2025 weather for the 14 regions used by `regional_pv_profiles.py`.
-
-Every step skips work already done, so the notebook can be stopped and re-run.
-
-### `metadata.csv`
-One row per panel:
-
-| ss_id | start_datetime_GMT | end_datetime_GMT | latitude_rounded | longitude_rounded | orientation | tilt | kWp |
-|-------|--------------------|------------------|------------------|-------------------|-------------|------|-----|
-
-### `data/{ss_id}/all.parquet`
-Half-hourly UTC index, with the panel's `ss_id`, `generation_Wh` and nine weather covariates:
-`temperature_2m`, `relative_humidity_2m`, `dew_point_2m`, `cloud_cover`, `wind_speed_10m`,
-`shortwave_radiation`, `direct_radiation`, `diffuse_radiation`, `surface_pressure`. All nine are used by
-the models, scaled with the fitted scalers in `scalers/covariates/`.
-
----
-
-## Features
-
-- **Global models** trained across installations, with each installation's location and capacity as
-  static covariates.
-- **Weather and calendar covariates**: nine weather variables and one-hot month and hour-of-day features.
-- **Probabilistic forecasts** from the TFT: the median and a 10-90% range.
-- **Model comparison** of TFT, LSTM, TCN and N-BEATS by sliding-window cross-validation, scored with MAE
-  and sMAPE over daylight hours and a capacity-normalised MAE (cnMAE).
-
----
-
 ## How to Run
 
-All notebooks run from `notebooks/`.
+All notebooks run from `notebooks/`. Each has a settings cell at the top; the defaults are the values
+used for the trained models.
 
 1. Set up the environment, either:
    - **Docker:** `docker compose up --build` starts JupyterLab on <http://localhost:8888> (the token is
@@ -112,22 +48,48 @@ All notebooks run from `notebooks/`.
      ```
      This installs PyTorch's default build. For an NVIDIA GPU, install the CUDA build first, e.g.
      `pip install torch~=2.7.0 --index-url https://download.pytorch.org/whl/cu128`.
-2. Get the data with `data_extractor.ipynb` (needs a HuggingFace access token, see below), or use the
-   panels already merged in `data/`.
-3. Train the global models: `train_tft.ipynb` (the model used by the service and
-   `exploration.ipynb`), and optionally `train_rnn.ipynb`, `train_tcn.ipynb` and `train_nbeats.ipynb`.
-   Each one also refits the covariate scalers in `scalers/covariates/`. A GPU is used when available.
-4. Reproduce the model comparison with `cross-validation_model_comparison.ipynb`. It trains its own
-   models for each of its 12 folds (several hours on a GPU) and writes the metrics to
+2. Get the data with `data_extractor.ipynb` (see [Data](#data); needs a HuggingFace access token).
+3. Get the models, either:
+   - download the trained ones (see [Trained models](#trained-models)); or
+   - train them: `train_tft.ipynb` (the model used by the service and `exploration.ipynb`), and
+     optionally `train_rnn.ipynb`, `train_tcn.ipynb` and `train_nbeats.ipynb`. Each one also refits the
+     covariate scalers in `scalers/covariates/`. A GPU is used when available.
+4. See a forecast with `exploration.ipynb`, compare the four models with `model_comparison_demo.ipynb`,
+   or serve forecasts with the [service](#forecast-service).
+5. Optionally, reproduce the cross-validation with `cross-validation_model_comparison.ipynb`. It trains
+   its own models for each of its 12 folds (several hours on a GPU) and writes the metrics to
    `results/comparison.csv`.
-5. See a forecast with `exploration.ipynb`, or serve forecasts with the service (below).
 
-Each notebook has a settings cell at the top; the defaults are the values used for the trained models.
+## Data
 
-## HuggingFace access token
+The PV generation data is the Open Climate Fix UK PV dataset (`openclimatefix/uk_pv` on HuggingFace):
+30-minute readings from Nov 2010 to 2 Apr 2025 for the **30,757** panels listed in `metadata.csv`
+(about 82 GB in all). Weather comes from the Open-Meteo archive API.
 
-`notebooks/data_extractor.ipynb` downloads the `openclimatefix/uk_pv` dataset from HuggingFace, which needs
-an account that has accepted the dataset's terms and an access token
+The models use a small part of it (the panel lists are in `notebooks/pv_training.py`): the global
+models were trained on panels 10000-10009, and the model comparison uses 10000-10010 without 10003, of
+which 10004 and 10005 are too short for its 8-year training windows.
+
+### Getting the data
+
+`notebooks/data_extractor.ipynb` downloads and prepares the data. Its settings cell limits the run to
+chosen years (`YEARS`) and panels (`PANEL_IDS`, or the `MAX_PANELS` longest records with at least
+`MIN_YEARS` of data; by default the 20 longest with 5+ years). It then:
+
+1. Downloads the panel metadata and the monthly PV files from HuggingFace, split per panel into
+   `data/{ss_id}/`.
+2. Fetches each panel's weather from Open-Meteo and merges it with the generation into
+   `data/{ss_id}/all.parquet`. The API is free but rate-limited (one request per panel, with a pause),
+   so thousands of panels take days; a request cache (`notebooks/.cache.sqlite`) avoids repeating
+   requests after an interruption.
+3. Deletes the monthly files once `all.parquet` exists, and fetches `daylight_hours.csv` (sunrise and
+   sunset), which the model comparison uses to score daylight hours only.
+
+Every step skips work already done, so the notebook can be stopped and re-run.
+
+### HuggingFace access token
+
+The dataset needs a HuggingFace account that has accepted its terms, and an access token
 (<https://huggingface.co/settings/tokens>). The notebook reads the token from the `HF_TOKEN` environment
 variable; never paste it into a notebook or commit it.
 
@@ -135,6 +97,30 @@ variable; never paste it into a notebook or commit it.
   `$env:HF_TOKEN = "..."` (PowerShell).
 - **Docker (`docker-compose.yml`):** copy `.env.example` to `.env` and fill in `HF_TOKEN`; compose passes
   it into the Jupyter container. `.env` is git-ignored.
+
+### Files
+
+`metadata.csv` has one row per panel:
+
+| ss_id | start_datetime_GMT | end_datetime_GMT | latitude_rounded | longitude_rounded | orientation | tilt | kWp |
+|-------|--------------------|------------------|------------------|-------------------|-------------|------|-----|
+
+`data/{ss_id}/all.parquet` has a half-hourly UTC index, with the panel's `ss_id`, `generation_Wh` and
+nine weather covariates: `temperature_2m`, `relative_humidity_2m`, `dew_point_2m`, `cloud_cover`,
+`wind_speed_10m`, `shortwave_radiation`, `direct_radiation`, `diffuse_radiation`, `surface_pressure`.
+All nine are used by the models, scaled with the fitted scalers in `scalers/covariates/`.
+
+## Models
+
+- **Global models** trained across installations: TFT, LSTM, TCN and N-BEATS. Only the TFT is given
+  each installation's location and capacity (static covariates).
+- **Weather and calendar covariates**: nine weather variables and one-hot month and hour-of-day
+  features. The TFT and LSTM use them as future covariates, so forecasting needs them for the forecast
+  period (a weather forecast in operation). The TCN and N-BEATS only accept past covariates.
+- **Probabilistic forecasts** from the TFT: the median and a 10-90% range. The other three give a
+  single forecast.
+- **Model comparison** by sliding-window cross-validation, scored with MAE and sMAPE over daylight
+  hours and a capacity-normalised MAE (cnMAE).
 
 ## Results: the four models over a year
 
@@ -294,17 +280,11 @@ docker compose up --build
 Settings come from `GEF_`-prefixed environment variables (`GEF_MODEL_PATH`, `GEF_DATA_DIR`, ...; see
 `service/main.py`). Swagger UI is at `http://localhost:8000/docs`.
 
-## Notes
-
-The TFT uses the weather and calendar features as future covariates, so forecasting needs them for the
-forecast period (a weather forecast in operation). The TCN and N-BEATS models only accept past
-covariates.
-
 ## Data and licences
 
 - PV generation and installation metadata (`metadata.csv` and the per-panel data): Open Climate Fix,
   UK PV dataset (<https://huggingface.co/datasets/openclimatefix/uk_pv>), licensed CC BY 4.0.
-- Weather covariates: Open-Meteo (<https://open-meteo.com/>) historical weather data.
+- Weather covariates: Open-Meteo (<https://open-meteo.com/>) historical weather data, licensed CC BY 4.0.
 
 ## Licence
 
