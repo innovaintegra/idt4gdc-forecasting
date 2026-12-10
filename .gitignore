@@ -4,11 +4,9 @@
 /notebooks/models/*
 /notebooks/results/*
 /notebooks/.cache.sqlite
-/notebooks/eval/
 
 __pycache__/
 lightning_logs/
 .ipynb_checkpoints/
 .env
-/notebooks/regional_pv_profiles.py
 /dist/
