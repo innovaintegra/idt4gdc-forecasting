@@ -31,6 +31,7 @@ Forecasting/
 |-- requirements.txt                        # Python packages for the notebooks
 |-- Dockerfile, docker-compose.yml          # Jupyter environment with GPU support
 |-- .env.example                            # Template for HF_TOKEN (copy to .env)
+|-- LICENSE                                 # GNU Affero General Public License v3.0
 `-- README.md
 ```
 
@@ -177,3 +178,18 @@ covariates.
 - PV generation and installation metadata (`metadata.csv` and the per-panel data): Open Climate Fix,
   UK PV dataset (<https://huggingface.co/datasets/openclimatefix/uk_pv>), licensed CC BY 4.0.
 - Weather covariates: Open-Meteo (<https://open-meteo.com/>) historical weather data.
+
+## Licence
+
+Copyright (C) 2025-2026 Innova Integra
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero
+General Public License as published by the Free Software Foundation, version 3 (AGPL-3.0).
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General
+Public License for more details.
+
+The full text is in [LICENSE](LICENSE). Under this licence, anyone who runs a modified version as a network
+service must offer its users the modified source code. The data the code uses is covered by its providers'
+own licences and terms (see "Data and licences" above).
